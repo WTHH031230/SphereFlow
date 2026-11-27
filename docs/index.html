@@ -180,6 +180,32 @@
     .sec h2 { font-size: clamp(26px, 3vw, 36px); font-weight: 850; letter-spacing: -0.028em; color: var(--ink); }
     .sec-desc { max-width: 720px; font-size: 16px; color: var(--ink-2); margin-top: 6px; }
 
+    /* Live HF ZeroGPU Demo Card */
+    .demo-shell {
+      background: linear-gradient(135deg, #ffffff 0%, #f5f7ff 55%, #faf5ff 100%);
+      border: 1.5px solid var(--ind-border);
+      border-radius: 20px; box-shadow: var(--shadow-lg); overflow: hidden;
+    }
+    .demo-top {
+      padding: 24px 28px; display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 24px; align-items: center;
+    }
+    .demo-tabs-preview { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .demo-mini {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .demo-mini strong { display: block; font-size: 14px; color: var(--ind-deep); }
+    .demo-mini span { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+    .demo-cta-col { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+    .demo-cta-col .btn { justify-content: center; padding: 12px 18px; font-size: 14.5px; }
+    .demo-thanks {
+      padding: 13px 26px; background: rgba(49, 46, 129, 0.05); border-top: 1px solid var(--ind-border);
+      font-size: 13.5px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .demo-embed-wrap { display: none; border-top: 1px solid var(--border); background: #fff; }
+    .demo-embed-wrap.open { display: block; }
+    .demo-embed-wrap iframe { width: 100%; height: 760px; border: 0; display: block; }
+
     /* Interactive Hypersphere Lab */
     .lab-grid {
       display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: stretch;
@@ -315,7 +341,7 @@
     .modal-close { position: fixed; top: 20px; right: 24px; background: #fff; color: var(--ink); border: none; border-radius: 999px; width: 40px; height: 40px; font-size: 20px; font-weight: 800; cursor: pointer; }
 
     @media (max-width: 960px) {
-      .kpi-grid, .lab-grid, .method-grid { grid-template-columns: 1fr; }
+      .kpi-grid, .lab-grid, .method-grid, .demo-top, .demo-tabs-preview { grid-template-columns: 1fr; }
       .kpi { border-right: none; border-bottom: 1px solid var(--border); }
       .nav-links { display: none; }
     }
@@ -326,15 +352,16 @@
     <div class="nav-inner">
       <a class="nav-brand" href="#top"><span class="brand-orb">S</span> SphereFlow</a>
       <div class="nav-links">
-        <a href="#film">Launch Film</a>
+        <a href="#film">Film</a>
+        <a href="#live-demo">Live Demo</a>
         <a href="#hypersphere-lab">Hypersphere Lab</a>
         <a href="#visuals">Results &amp; Poster</a>
         <a href="#method">Method</a>
         <a href="#benchmarks">Benchmarks</a>
-        <a href="#quickstart">Code &amp; BibTeX</a>
+        <a href="#quickstart">BibTeX</a>
       </div>
       <div class="nav-cta">
-        <a class="btn btn-ind" href="https://huggingface.co/WTHH031230/SphereFlow" target="_blank">Weights &amp; Data</a>
+        <a class="btn btn-ind" href="https://huggingface.co/spaces/WTHH031230/sphereflow-04414" target="_blank">🧠 HF Demo</a>
         <a class="btn btn-primary" href="https://github.com/WTHH031230/SphereFlow" target="_blank">GitHub ↗</a>
       </div>
     </div>
@@ -373,9 +400,9 @@
       <div class="hero-actions">
         <a class="btn btn-primary" href="https://arxiv.org/abs/2611.04414" target="_blank">📄 Paper (arXiv:2611.04414)</a>
         <a class="btn" href="https://github.com/WTHH031230/SphereFlow" target="_blank">💻 Code (GitHub)</a>
+        <a class="btn btn-orc" href="https://huggingface.co/spaces/WTHH031230/sphereflow-04414" target="_blank">🧠 Live ZeroGPU Demo (HF Space)</a>
         <a class="btn btn-ind" href="https://huggingface.co/WTHH031230/SphereFlow" target="_blank">🤗 Pretrained Weights &amp; Data</a>
-        <a class="btn btn-orc" href="#hypersphere-lab">◎ Interactive Hypersphere Lab</a>
-        <a class="btn btn-tea" href="#visuals">🔍 NeurIPS Poster &amp; Seg</a>
+        <a class="btn btn-tea" href="#hypersphere-lab">◎ Hypersphere Lab</a>
       </div>
     </section>
 
@@ -433,11 +460,62 @@
       </div>
     </section>
 
+    <!-- LIVE HUGGING FACE ZEROGPU INTERACTIVE DEMO -->
+    <section id="live-demo" class="sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">01 · Try It Live in Your Browser (Free ZeroGPU)</div>
+          <h2>Interactive Hugging Face Space Demo</h2>
+          <p class="sec-desc">
+            Run our pretrained SphereFlow models directly in the browser on Hugging Face <strong>ZeroGPU</strong> — no local GPU setup required.
+          </p>
+        </div>
+      </div>
+
+      <div class="demo-shell">
+        <div class="demo-top">
+          <div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <span class="eyebrow eb-nips" style="font-size:11.5px;padding:4px 11px;">🤗 Gradio · ZeroGPU</span>
+              <span class="eyebrow eb-ind" style="font-size:11.5px;padding:4px 11px;">WTHH031230/sphereflow-04414</span>
+            </div>
+            <h3 style="font-size:23px;font-weight:850;letter-spacing:-0.02em;color:var(--ink);">Impute Missing MRI &amp; CT Modalities Live</h3>
+            <p style="font-size:15px;color:var(--ink-2);margin-top:6px;">
+              Test both pretrained checkpoints with built-in BraTS 2023 and SynthRAD2023 example slices (research demo only, not for clinical use).
+            </p>
+            <div class="demo-tabs-preview">
+              <div class="demo-mini">
+                <strong>🧠 BraTS Tab (Any-to-Any MRI)</strong>
+                <span>T₁n / T₁c / T₂w / FLAIR · 2-step Euler ODE</span>
+              </div>
+              <div class="demo-mini">
+                <strong>🩻 SynthRAD Tab (MRI ↔ CT)</strong>
+                <span>Cross-domain translation · 4-step Euler ODE</span>
+              </div>
+            </div>
+          </div>
+          <div class="demo-cta-col">
+            <a class="btn btn-primary" href="https://huggingface.co/spaces/WTHH031230/sphereflow-04414" target="_blank">🚀 Open Interactive Demo on HF Spaces ↗</a>
+            <button class="btn btn-orc" id="toggleEmbedBtn" type="button">▶ Load Embedded Space Here</button>
+          </div>
+        </div>
+        <div class="demo-embed-wrap" id="demoEmbedWrap">
+          <iframe id="demoIframe" title="SphereFlow Hugging Face Space" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+        </div>
+        <div class="demo-thanks">
+          <span>
+            🙏 <strong>Special thanks to <a href="https://huggingface.co/multimodalart" target="_blank">Apolinário (@multimodalart)</a> and the <a href="https://huggingface.co/" target="_blank">Hugging Face</a> open-source team</strong> for building this interactive Gradio demo and supporting it with a free <a href="https://huggingface.co/docs/hub/en/spaces-zerogpu" target="_blank">ZeroGPU</a> grant!
+          </span>
+          <span style="font-family:var(--mono);font-size:12px;color:var(--ind);">Powered by WTHH031230/SphereFlow</span>
+        </div>
+      </div>
+    </section>
+
     <!-- INTERACTIVE HYPERSPHERE LAB -->
     <section id="hypersphere-lab" class="sec">
       <div class="sec-head">
         <div>
-          <div class="sec-num">01 · Interactive Geometric Intuition</div>
+          <div class="sec-num">02 · Interactive Geometric Intuition</div>
           <h2>Explore Proposition 1 on the DINOv2 Hypersphere S<sup>d−1</sup></h2>
           <p class="sec-desc">
             Drag the angular separation <code>α</code> and flow time <code>τ</code> below to compare <strong>Standard Gaussian Flow Matching</strong> (falling from radius <code>√d ≈ 27.7</code>) against <strong>SphereFlow</strong> (short near-surface chord transport inside the manifold-expanded decoder shell).
@@ -495,7 +573,7 @@
     <section id="visuals" class="sec">
       <div class="sec-head">
         <div>
-          <div class="sec-num">02 · Clinical Visuals &amp; NeurIPS 2026 Poster</div>
+          <div class="sec-num">03 · Clinical Visuals &amp; NeurIPS 2026 Poster</div>
           <h2>Inspect MRI/CT Synthesis, 3D Tumor Segmentation &amp; Poster at 2.5×</h2>
           <p class="sec-desc">
             Hover over any panel below to inspect fine anatomical boundaries, error heatmaps, tumor sub-regions (WT / TC / ET), or our NeurIPS 2026 conference poster at 2.5× magnification.
@@ -526,7 +604,7 @@
     <section id="method" class="sec">
       <div class="sec-head">
         <div>
-          <div class="sec-num">03 · Methodology</div>
+          <div class="sec-num">04 · Methodology</div>
           <h2>Two-Stage Hyperspherical Representation &amp; Flow Transport</h2>
           <p class="sec-desc">
             Instead of learning separate appearance-level mappings across disjoint pixel/VAE manifolds, SphereFlow aligns all modalities onto a frozen DINOv2 hypersphere and transports directly along near-surface chords.
@@ -565,7 +643,7 @@
     <section id="benchmarks" class="sec">
       <div class="sec-head">
         <div>
-          <div class="sec-num">04 · Quantitative Evaluation (NeurIPS 2026 Camera-Ready)</div>
+          <div class="sec-num">05 · Quantitative Evaluation (NeurIPS 2026 Camera-Ready)</div>
           <h2>State-of-the-Art Across BraTS 2023, SynthRAD2023 &amp; 3D Segmentation</h2>
           <p class="sec-desc">
             Evaluated against 7 strong baselines (MMSyn, MMGAN, MMT, ModImp, M2DN, Zhang, CodeBrain) on identical official splits.
@@ -681,7 +759,7 @@
     <section id="quickstart" class="sec">
       <div class="sec-head">
         <div>
-          <div class="sec-num">05 · Reproducibility &amp; Citation</div>
+          <div class="sec-num">06 · Reproducibility &amp; Citation</div>
           <h2>Quickstart &amp; BibTeX</h2>
         </div>
       </div>
@@ -718,7 +796,7 @@ bash scripts/eval/mri_ct.sh</pre>
 
   <footer class="site-foot">
     <div class="container">
-      SphereFlow (NeurIPS 2026) · <a href="https://arxiv.org/abs/2611.04414">arXiv:2611.04414</a> · <a href="https://github.com/WTHH031230/SphereFlow">GitHub</a> · <a href="https://huggingface.co/WTHH031230/SphereFlow">Hugging Face</a> · Poster generated with <a href="https://github.com/WTHH031230/VASP">VASP</a> (Antigravity · Gemini 4 Neon xhigh)
+      SphereFlow (NeurIPS 2026) · <a href="https://arxiv.org/abs/2611.04414">arXiv:2611.04414</a> · <a href="https://github.com/WTHH031230/SphereFlow">GitHub</a> · <a href="https://huggingface.co/spaces/WTHH031230/sphereflow-04414">Live HF Space</a> (thanks to <a href="https://huggingface.co/multimodalart">@multimodalart</a> &amp; Hugging Face ZeroGPU) · <a href="https://huggingface.co/WTHH031230/SphereFlow">Weights &amp; Data</a> · Poster via <a href="https://github.com/WTHH031230/VASP">VASP</a>
     </div>
   </footer>
 
@@ -747,6 +825,21 @@ bash scripts/eval/mri_ct.sh</pre>
       chapBtns.forEach((b, i) => { if (cur >= parseFloat(b.dataset.seek || "0") - 0.15) ai = i; });
       chapBtns.forEach((b, i) => b.classList.toggle("active", i === ai));
     });
+
+    // 1b. On-demand Hugging Face ZeroGPU Space embed
+    const toggleEmbedBtn = document.getElementById("toggleEmbedBtn");
+    const demoEmbedWrap = document.getElementById("demoEmbedWrap");
+    const demoIframe = document.getElementById("demoIframe");
+    if (toggleEmbedBtn && demoEmbedWrap && demoIframe) {
+      toggleEmbedBtn.addEventListener("click", () => {
+        const opening = !demoEmbedWrap.classList.contains("open");
+        demoEmbedWrap.classList.toggle("open", opening);
+        if (opening && !demoIframe.src) {
+          demoIframe.src = "https://wthh031230-sphereflow-04414.hf.space";
+        }
+        toggleEmbedBtn.textContent = opening ? "▲ Hide Embedded Space" : "▶ Load Embedded Space Here";
+      });
+    }
 
     // 2. Interactive Hypersphere Lab (HTML5 Canvas)
     const canvas = document.getElementById("sphereCanvas");

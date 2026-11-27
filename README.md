@@ -5,6 +5,7 @@
 [![NeurIPS 2026](https://img.shields.io/badge/NeurIPS-2026-312e81?style=for-the-badge)](https://neurips.cc/)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.04414-b31b1b?style=for-the-badge&logo=arxiv)](https://arxiv.org/abs/2611.04414)
 [![Project Page](https://img.shields.io/badge/Project_Page-Interactive_Lab-4338ca?style=for-the-badge)](https://wthh031230.github.io/SphereFlow/)
+[![Live Demo](https://img.shields.io/badge/HF_Space-Live_ZeroGPU_Demo-9333ea?style=for-the-badge&logo=huggingface)](https://huggingface.co/spaces/WTHH031230/sphereflow-04414)
 [![Weights & Data](https://img.shields.io/badge/HuggingFace-Weights_%26_Data-d97706?style=for-the-badge&logo=huggingface)](https://huggingface.co/WTHH031230/SphereFlow)
 
 **Huihan Wang**<sup>1,\*</sup>, **Juncheng Wang**<sup>1,\*</sup>, **Yuxiang Feng**<sup>2,3</sup>, **Wenlong Hou**<sup>1</sup>, **Guoqi Yu**<sup>1</sup>, **Chao Xu**<sup>3,4</sup>, **Yang Liu**<sup>3,4</sup>, **Baigui Sun**<sup>3,4</sup>, **Shujun Wang**<sup>1,5,&dagger;</sup>
@@ -32,6 +33,14 @@
 </div>
 
 ---
+
+## Interactive Live Demo (Hugging Face Spaces · ZeroGPU)
+
+Try SphereFlow directly in your browser on free **ZeroGPU** — supporting both **BraTS** any-to-any MRI imputation (`T1n / T1c / T2w / FLAIR`, 2-step Euler ODE) and **SynthRAD** `MRI ↔ CT` translation (4-step Euler ODE):
+
+👉 **[Launch SphereFlow Interactive Demo on Hugging Face Spaces](https://huggingface.co/spaces/WTHH031230/sphereflow-04414)** *(also embedded on the [Project Page](https://wthh031230.github.io/SphereFlow/#live-demo))*
+
+> Special thanks to **Apolinário ([@apolinario](https://github.com/apolinario) / [@multimodalart](https://huggingface.co/multimodalart))** and the **Hugging Face** open-source team for building this interactive Gradio demo and supporting it with a free [ZeroGPU](https://huggingface.co/docs/hub/en/spaces-zerogpu) grant!
 
 ## Highlights
 
@@ -165,7 +174,8 @@ If SphereFlow is useful for your research, please consider citing:
 
 ## Acknowledgments
 
-Our code is adapted from [RAE](https://github.com/bytetriper/RAE). Thanks to the authors for their valuable work.
+- Our codebase is adapted from [RAE](https://github.com/bytetriper/RAE). We thank the authors for their valuable open-source work.
+- Special thanks to **Apolinário ([@apolinario](https://github.com/apolinario) / [@multimodalart](https://huggingface.co/multimodalart))** and the **Hugging Face** open-source team for building our interactive [Gradio Space demo](https://huggingface.co/spaces/WTHH031230/sphereflow-04414) and providing a free **ZeroGPU** grant, as well as **Niels Rogge ([@nielsr](https://huggingface.co/nielsr))** for Hugging Face Hub metadata support.
 
 ## Contact
 
