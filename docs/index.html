@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SphereFlow — Missing Modality Imputation via Geometric Transport on Hypersphere (NeurIPS 2026)</title>
+  <meta name="description" content="NeurIPS 2026: SphereFlow formulates missing modality imputation as short-range geometric transport on a frozen DINOv2 hypersphere, achieving SOTA BraTS MRI, SynthRAD CT↔MRI synthesis, and 3D tumor segmentation in 2 Euler steps.">
+  <meta property="og:title" content="SphereFlow (NeurIPS 2026) — Missing Modality Imputation via Geometric Transport on Hypersphere">
+  <meta property="og:description" content="35.88 dB BraTS N-to-N PSNR, 0.747 3D Tumor Seg Dice (-59% HD95), 2-step Euler ODE, open weights & data.">
+  <meta property="og:image" content="https://wthh031230.github.io/SphereFlow/assets/social_preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://wthh031230.github.io/SphereFlow/assets/social_preview.png">
+  <style>
+    :root {
+      --bg: #f7f8fc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+      --border: #d8dfec;
+      --border-strong: #b8c4db;
+      --ind: #4338ca;
+      --ind-deep: #312e81;
+      --ind-soft: #eef2ff;
+      --ind-border: #c7d2fe;
+      --orc: #9333ea;
+      --orc-soft: #faf5ff;
+      --orc-border: #e9d5ff;
+      --amb: #d97706;
+      --amb-soft: #fffbeb;
+      --amb-border: #fde68a;
+      --tea: #0f766e;
+      --tea-soft: #f0fdfa;
+      --tea-border: #99f6e4;
+      --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 16px 42px rgba(15, 23, 42, 0.10);
+      --shadow-lg: 0 28px 72px rgba(15, 23, 42, 0.16);
+      --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, rgba(67, 56, 202, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(67, 56, 202, 0.032) 1px, transparent 1px);
+      background-size: 38px 38px;
+      line-height: 1.58;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--ind); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Sticky Glass Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(247, 248, 252, 0.88);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.09);
+    }
+    .nav-inner {
+      max-width: 1280px; margin: 0 auto; padding: 13px 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    }
+    .nav-brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 19px; font-weight: 850; letter-spacing: -0.02em; color: var(--ink);
+    }
+    .nav-brand:hover { text-decoration: none; }
+    .brand-orb {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #a5b4fc, #4338ca 55%, #1e1b4b);
+      color: #fff; font-size: 14px; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(67, 56, 202, 0.35);
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14.5px; font-weight: 650; }
+    .nav-links a { color: var(--ink-2); }
+    .nav-links a:hover { color: var(--ind); text-decoration: none; }
+    .nav-cta { display: flex; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 15px; border-radius: 9px; font-size: 13.5px; font-weight: 700;
+      border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .btn:hover { text-decoration: none; border-color: var(--ind); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .btn-primary { background: var(--ind-deep); border-color: var(--ind-deep); color: #fff; }
+    .btn-primary:hover { background: var(--ind); border-color: var(--ind); color: #fff; }
+    .btn-ind { background: var(--ind-soft); border-color: var(--ind-border); color: var(--ind); }
+    .btn-orc { background: var(--orc-soft); border-color: var(--orc-border); color: var(--orc); }
+    .btn-tea { background: var(--tea-soft); border-color: var(--tea-border); color: var(--tea); }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 28px; }
+
+    /* Hero */
+    .hero { padding: 50px 0 32px; text-align: center; }
+    .eyebrow-row { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 18px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.03em; border: 1px solid;
+    }
+    .eb-nips { background: var(--ind-deep); color: #fff; border-color: var(--ind-deep); }
+    .eb-ind { background: var(--ind-soft); color: var(--ind); border-color: var(--ind-border); }
+    .eb-amb { background: var(--amb-soft); color: var(--amb); border-color: var(--amb-border); }
+    .hero h1 {
+      font-size: clamp(32px, 4.2vw, 54px); font-weight: 850; letter-spacing: -0.035em; line-height: 1.08;
+      max-width: 1020px; margin: 0 auto; color: #0b1120;
+    }
+    .hero h1 .accent {
+      background: linear-gradient(125deg, var(--ind-deep) 0%, var(--ind) 52%, var(--orc) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub { max-width: 820px; margin: 15px auto 0; font-size: 17.5px; color: var(--ink-2); }
+    .authors {
+      margin-top: 20px; font-size: 15.5px; font-weight: 650; color: var(--ink);
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 16px;
+    }
+    .authors sup { color: var(--ind); font-weight: 800; }
+    .affils {
+      margin-top: 8px; font-size: 13px; color: var(--ink-3);
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; max-width: 980px; margin-inline: auto;
+    }
+    .hero-actions { margin-top: 24px; display: flex; flex-wrap: wrap; justify-content: center; gap: 11px; }
+    .hero-actions .btn { padding: 11px 19px; font-size: 14.5px; border-radius: 10px; }
+
+    /* Cinema Film Stage */
+    .film-sec, .sec { scroll-margin-top: 76px; }
+    .film-sec { padding: 8px 0 36px; }
+    .cinema-shell {
+      background: var(--surface); border: 1.5px solid var(--border-strong);
+      border-radius: 20px; box-shadow: var(--shadow-lg); overflow: hidden;
+    }
+    .cinema-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 13px 22px; background: #f9faff; border-bottom: 1px solid var(--border);
+    }
+    .cinema-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono);
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 4px 11px; border-radius: 999px; background: var(--ind-deep); color: #fff;
+    }
+    .live-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #34d399; }
+    .cinema-controls { display: flex; align-items: center; gap: 8px; }
+    .cinema-frame { position: relative; background: #eef1fb; aspect-ratio: 16 / 9; width: 100%; }
+    .cinema-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .cinema-chapters {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 20px; background: #fff; border-top: 1px solid var(--border);
+    }
+    .chap-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chap-btn {
+      font-family: var(--mono); font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #f8f9fd; color: var(--ink-2); cursor: pointer; transition: all 0.15s ease;
+    }
+    .chap-btn:hover { border-color: var(--ind); color: var(--ind); background: var(--ind-soft); }
+    .chap-btn.active { background: var(--ind); border-color: var(--ind); color: #fff; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--border); background: #fff;
+    }
+    .kpi { padding: 19px 22px; border-right: 1px solid var(--border); }
+    .kpi:last-child { border-right: none; }
+    .kpi-v { font-size: 31px; font-weight: 850; letter-spacing: -0.03em; line-height: 1.05; }
+    .kpi-l { font-size: 14px; font-weight: 750; color: var(--ink); margin-top: 5px; }
+    .kpi-s { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+
+    /* Section Shell */
+    .sec { padding: 52px 0; border-top: 1px solid rgba(15, 23, 42, 0.08); }
+    .sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
+    .sec-num { font-family: var(--mono); font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; color: var(--ind); text-transform: uppercase; margin-bottom: 6px; }
+    .sec h2 { font-size: clamp(26px, 3vw, 36px); font-weight: 850; letter-spacing: -0.028em; color: var(--ink); }
+    .sec-desc { max-width: 720px; font-size: 16px; color: var(--ink-2); margin-top: 6px; }
+
+    /* Interactive Hypersphere Lab */
+    .lab-grid {
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: stretch;
+    }
+    .lab-canvas-card {
+      background: #fff; border: 1.5px solid var(--ind-border); border-radius: 18px;
+      box-shadow: var(--shadow-md); padding: 16px; display: flex; flex-direction: column; align-items: center;
+    }
+    #sphereCanvas { width: 100%; max-width: 680px; height: auto; aspect-ratio: 680 / 480; display: block; border-radius: 12px; }
+    .lab-ctrl-card {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 18px;
+      box-shadow: var(--shadow-sm); padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mode-btn {
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 800;
+      border: 1.5px solid var(--border); background: #f8fafc; color: var(--ink-2); cursor: pointer;
+    }
+    .mode-btn.active { background: var(--ind); border-color: var(--ind); color: #fff; box-shadow: 0 6px 16px rgba(67,56,202,0.24); }
+    .mode-btn.bad.active { background: #dc2626; border-color: #dc2626; box-shadow: 0 6px 16px rgba(220,38,38,0.24); }
+    .slider-grp { display: flex; flex-direction: column; gap: 6px; }
+    .slider-lbl { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 700; color: var(--ink); }
+    .slider-lbl code { font-family: var(--mono); color: var(--ind); font-weight: 800; }
+    input[type=range] { width: 100%; accent-color: var(--ind); cursor: pointer; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 10px; background: var(--orc-soft); border: 1px solid var(--orc-border); font-size: 13.5px; font-weight: 700; color: #6b21a8; }
+    .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ro-box { background: #f8fafd; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .ro-k { font-family: var(--mono); font-size: 11px; font-weight: 800; color: var(--ink-3); text-transform: uppercase; }
+    .ro-v { font-family: var(--mono); font-size: 21px; font-weight: 900; color: var(--ind); margin-top: 3px; }
+    .prop-box {
+      background: linear-gradient(135deg, #1e1b4b, #312e81); color: #e0e7ff;
+      border-radius: 13px; padding: 14px 16px; font-family: var(--mono); font-size: 12.5px; line-height: 1.5;
+    }
+    .prop-box b { color: #fde68a; }
+
+    /* Interactive Clinical Visual & Poster Stage (with 2.5x Loupe!) */
+    .stage-shell {
+      background: var(--surface); border: 1.5px solid var(--border-strong);
+      border-radius: 20px; box-shadow: var(--shadow-lg); overflow: hidden;
+    }
+    .stage-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 20px; background: #f9faff; border-bottom: 1px solid var(--border);
+    }
+    .vis-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .v-tab {
+      display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: #fff; font-size: 13px; font-weight: 700; color: var(--ink-2); cursor: pointer;
+    }
+    .v-tab.active { background: var(--ind-deep); border-color: var(--ind-deep); color: #fff; }
+    .v-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .stage-meta {
+      padding: 12px 22px; background: #fff; border-bottom: 1px dashed var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--ink-2);
+    }
+    .stage-canvas {
+      position: relative; padding: 24px 28px 30px;
+      background: radial-gradient(ellipse 70% 60% at 50% 50%, #fff 0%, #f1f3fa 100%);
+      display: flex; align-items: center; justify-content: center; min-height: 460px; user-select: none;
+    }
+    .vis-frame {
+      position: relative; display: inline-block; background: #fff; padding: 10px;
+      border-radius: 12px; border: 1.5px solid var(--border-strong); box-shadow: var(--shadow-md); max-width: 100%;
+    }
+    .vis-frame img { display: block; max-width: 100%; max-height: 620px; width: auto; height: auto; border-radius: 6px; cursor: crosshair; }
+    .loupe-lens {
+      position: absolute; width: 260px; height: 260px; border-radius: 50%;
+      border: 3px solid var(--ind); box-shadow: 0 18px 46px rgba(15,23,42,0.34), inset 0 0 0 2px rgba(255,255,255,0.85);
+      pointer-events: none; background-repeat: no-repeat; background-color: #fff; display: none; z-index: 30;
+    }
+    .loupe-lens.visible { display: block; }
+    .loupe-lens::after {
+      content: "2.5× OPTICAL LOUPE"; position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(30,27,75,0.9); color: #fff; font-family: var(--mono); font-size: 10px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    .loupe-hint {
+      position: absolute; bottom: 10px; right: 18px; font-family: var(--mono); font-size: 12px; font-weight: 700;
+      color: var(--ind); background: rgba(255,255,255,0.92); border: 1px solid var(--ind-border); padding: 4px 12px; border-radius: 999px;
+    }
+
+    /* Method Cards */
+    .method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .fig-card {
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px;
+      padding: 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 14px;
+    }
+    .fig-card.full { grid-column: 1 / -1; }
+    .fig-card img { width: 100%; height: auto; border-radius: 8px; border: 1px solid #e6eaf4; }
+    .fig-cap { font-size: 14px; color: var(--ink-2); }
+    .fig-cap strong { color: var(--ink); }
+
+    /* Benchmark Explorer */
+    .bench-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .b-tab {
+      padding: 9px 16px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--ink-2); font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .b-tab.active { background: var(--ind-deep); border-color: var(--ind-deep); color: #fff; }
+    .bench-panel { display: none; }
+    .bench-panel.active { display: block; }
+    .table-wrap { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; overflow-x: auto; box-shadow: var(--shadow-sm); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; }
+    thead th {
+      text-align: right; padding: 12px 14px; font-size: 12px; font-weight: 800; color: var(--ink-2);
+      background: #f8f9fd; border-bottom: 1.5px solid var(--border); text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap;
+    }
+    thead th:first-child { text-align: left; }
+    tbody td { padding: 10px 14px; text-align: right; border-bottom: 1px solid #edf0f7; font-variant-numeric: tabular-nums; }
+    tbody td:first-child { text-align: left; font-weight: 650; color: var(--ink); }
+    tbody tr.ours { background: #eef2ff; }
+    tbody tr.ours td:first-child { color: var(--ind); font-weight: 850; }
+    tbody tr.oracle { background: #f0fdfa; color: var(--tea); font-weight: 700; }
+    .bar-cell { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; min-width: 110px; }
+    .bar-bg { width: 56px; height: 7px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; background: #94a3b8; }
+    tr.ours .bar-fill { background: linear-gradient(90deg, var(--ind), var(--orc)); }
+
+    /* Code & BibTeX */
+    .code-box { background: #0f172a; color: #e2e8f0; border-radius: 14px; padding: 20px 24px; box-shadow: var(--shadow-md); }
+    .code-lbl { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 12px; font-weight: 800; color: #a5b4fc; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+    .copy-btn { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 4px 11px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .copy-btn:hover { background: rgba(255,255,255,0.22); }
+    pre.code { font-family: var(--mono); font-size: 12.8px; line-height: 1.6; overflow-x: auto; white-space: pre; }
+    footer.site-foot { padding: 34px 0 46px; text-align: center; font-size: 13.5px; color: var(--ink-3); border-top: 1px solid var(--border); }
+
+    /* Modal */
+    .modal { position: fixed; inset: 0; background: rgba(10, 15, 30, 0.88); backdrop-filter: blur(8px); z-index: 999; display: none; align-items: center; justify-content: center; padding: 24px; }
+    .modal.open { display: flex; }
+    .modal img { max-width: 95vw; max-height: 92vh; border-radius: 10px; box-shadow: 0 24px 80px rgba(0,0,0,0.5); background: #fff; }
+    .modal-close { position: fixed; top: 20px; right: 24px; background: #fff; color: var(--ink); border: none; border-radius: 999px; width: 40px; height: 40px; font-size: 20px; font-weight: 800; cursor: pointer; }
+
+    @media (max-width: 960px) {
+      .kpi-grid, .lab-grid, .method-grid { grid-template-columns: 1fr; }
+      .kpi { border-right: none; border-bottom: 1px solid var(--border); }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#top"><span class="brand-orb">S</span> SphereFlow</a>
+      <div class="nav-links">
+        <a href="#film">Launch Film</a>
+        <a href="#hypersphere-lab">Hypersphere Lab</a>
+        <a href="#visuals">Results &amp; Poster</a>
+        <a href="#method">Method</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#quickstart">Code &amp; BibTeX</a>
+      </div>
+      <div class="nav-cta">
+        <a class="btn btn-ind" href="https://huggingface.co/WTHH031230/SphereFlow" target="_blank">Weights &amp; Data</a>
+        <a class="btn btn-primary" href="https://github.com/WTHH031230/SphereFlow" target="_blank">GitHub ↗</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <div class="eyebrow-row">
+        <span class="eyebrow eb-nips">NeurIPS 2026</span>
+        <span class="eyebrow eb-ind">Geometric Transport on Hypersphere Sᵈ⁻¹</span>
+        <span class="eyebrow eb-amb">⚡ 2-Step Euler ODE · Open Weights &amp; Data</span>
+      </div>
+      <h1><span class="accent">SphereFlow:</span> Missing Modality Imputation<br>via Geometric Transport on Hypersphere</h1>
+      <p class="hero-sub">
+        By projecting every modality onto a shared frozen DINOv2 hypersphere, cross-modal imputation reduces from a long unstructured jump to short-range chord transport — resolving both source mismatch and off-manifold decoder blindness.
+      </p>
+      <div class="authors">
+        <span>Huihan Wang<sup>1,*</sup></span>
+        <span>Juncheng Wang<sup>1,*</sup></span>
+        <span>Yuxiang Feng<sup>2,3</sup></span>
+        <span>Wenlong Hou<sup>1</sup></span>
+        <span>Guoqi Yu<sup>1</sup></span>
+        <span>Chao Xu<sup>3,4</sup></span>
+        <span>Yang Liu<sup>3,4</sup></span>
+        <span>Baigui Sun<sup>3,4</sup></span>
+        <span>Shujun Wang<sup>1,5,†</sup></span>
+      </div>
+      <div class="affils">
+        <span><sup>1</sup>Dept. of Biomedical Engineering &amp; Sports Technology (BEST), The Hong Kong Polytechnic University</span>
+        <span><sup>2</sup>Zhejiang University</span>
+        <span><sup>3</sup>IROOTECH Technology</span>
+        <span><sup>4</sup>Wolf 1069 b Lab, Sany Group</span>
+        <span><sup>5</sup>Dept. of Data Science &amp; AI, PolyU</span>
+        <span><sup>*</sup>Equal contribution · <sup>†</sup>Corresponding author</span>
+      </div>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://arxiv.org/abs/2611.04414" target="_blank">📄 Paper (arXiv:2611.04414)</a>
+        <a class="btn" href="https://github.com/WTHH031230/SphereFlow" target="_blank">💻 Code (GitHub)</a>
+        <a class="btn btn-ind" href="https://huggingface.co/WTHH031230/SphereFlow" target="_blank">🤗 Pretrained Weights &amp; Data</a>
+        <a class="btn btn-orc" href="#hypersphere-lab">◎ Interactive Hypersphere Lab</a>
+        <a class="btn btn-tea" href="#visuals">🔍 NeurIPS Poster &amp; Seg</a>
+      </div>
+    </section>
+
+    <!-- 34-SECOND LAUNCH FILM -->
+    <section id="film" class="film-sec">
+      <div class="cinema-shell">
+        <div class="cinema-head">
+          <div class="cinema-title-wrap">
+            <span class="live-pill">34s Overview Film · 1080p</span>
+            <strong style="font-size:15px;">Hyperspherical Transport, Clinical MRI/CT &amp; 3D Tumor Segmentation</strong>
+          </div>
+          <div class="cinema-controls">
+            <button class="btn btn-ind" id="videoMuteBtn" type="button">🔇 Sound: OFF</button>
+            <a class="btn" href="assets/sphereflow_promo.mp4" download="SphereFlow_NeurIPS2026_1080p.mp4">↓ Download MP4</a>
+          </div>
+        </div>
+        <div class="cinema-frame">
+          <video id="promoVideo" autoplay muted loop playsinline controls preload="metadata" poster="assets/sphereflow_promo_poster.jpg">
+            <source src="assets/sphereflow_promo.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="cinema-chapters">
+          <div class="chap-pills" id="videoChapters">
+            <button class="chap-btn active" type="button" data-seek="0">01 · Paradigm Shift</button>
+            <button class="chap-btn" type="button" data-seek="6.2">02 · Hypersphere Geometry</button>
+            <button class="chap-btn" type="button" data-seek="14.2">03 · MRI / CT Synthesis</button>
+            <button class="chap-btn" type="button" data-seek="18.2">04 · 3D Tumor Seg</button>
+            <button class="chap-btn" type="button" data-seek="21.8">05 · 2-Step SOTA</button>
+            <button class="chap-btn" type="button" data-seek="29.0">06 · Poster &amp; Weights</button>
+          </div>
+          <span style="font-size:12.5px;color:var(--ink-3);">Click any chapter to jump · Toggle audio for ambient score</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-v num" style="color:var(--ind);">35.88 dB</div>
+            <div class="kpi-l">BraTS N-to-N PSNR (#1)</div>
+            <div class="kpi-s">19.68 rFID across all 14 input combinations</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-v num" style="color:var(--orc);">0.7473 <span style="font-size:15px;">Dice</span></div>
+            <div class="kpi-l">Downstream 3D Tumor Seg</div>
+            <div class="kpi-s">−59% HD95 (19.02 mm); closes ~80% gap to Oracle</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-v num" style="color:var(--amb);">2 Steps</div>
+            <div class="kpi-l">Ultra-Fast Euler Sampling</div>
+            <div class="kpi-s">35.7 dB in 2 steps (Gaussian FM crashes to 17 dB @ N=1)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-v num" style="color:var(--tea);">13.65 / 13.99</div>
+            <div class="kpi-l">SynthRAD CT ↔ MRI rFID</div>
+            <div class="kpi-s">−56% CT→MRI and −64% MRI→CT rFID vs. runner-up</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE HYPERSPHERE LAB -->
+    <section id="hypersphere-lab" class="sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">01 · Interactive Geometric Intuition</div>
+          <h2>Explore Proposition 1 on the DINOv2 Hypersphere S<sup>d−1</sup></h2>
+          <p class="sec-desc">
+            Drag the angular separation <code>α</code> and flow time <code>τ</code> below to compare <strong>Standard Gaussian Flow Matching</strong> (falling from radius <code>√d ≈ 27.7</code>) against <strong>SphereFlow</strong> (short near-surface chord transport inside the manifold-expanded decoder shell).
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-grid">
+        <div class="lab-canvas-card">
+          <canvas id="sphereCanvas" width="680" height="480"></canvas>
+        </div>
+        <div class="lab-ctrl-card">
+          <div>
+            <div style="font-family:var(--mono);font-size:12px;font-weight:800;color:var(--ink-3);margin-bottom:8px;">TRANSPORT PARADIGM</div>
+            <div class="mode-switch">
+              <button class="mode-btn active" id="modeSF" type="button">SphereFlow (Data-as-Source)</button>
+              <button class="mode-btn bad" id="modeFM" type="button">Gaussian FM (‖ε‖ ≈ √d)</button>
+            </div>
+          </div>
+
+          <div class="slider-grp">
+            <div class="slider-lbl"><span>Inter-Modality Angular Separation (α)</span><code id="alphaVal">64°</code></div>
+            <input id="alphaSlider" type="range" min="15" max="135" value="64">
+          </div>
+
+          <div class="slider-grp">
+            <div class="slider-lbl"><span>ODE Flow Timestep (τ : zₛ → zₜ)</span><code id="tauVal">0.50</code></div>
+            <input id="tauSlider" type="range" min="0" max="100" value="50">
+          </div>
+
+          <label class="toggle-row">
+            <span>Show Manifold-Expanded Decoder Shell (L<sub>expand</sub>)</span>
+            <input id="expandToggle" type="checkbox" checked style="width:18px;height:18px;accent-color:#9333ea;">
+          </label>
+
+          <div class="readout-grid">
+            <div class="ro-box">
+              <div class="ro-k">Current Latent Norm ‖z<sub>τ</sub>‖</div>
+              <div class="ro-v" id="roNorm">0.848</div>
+            </div>
+            <div class="ro-box">
+              <div class="ro-k">Max Off-Manifold Δ</div>
+              <div class="ro-v" id="roDelta" style="color:var(--orc);">0.152</div>
+            </div>
+          </div>
+
+          <div class="prop-box" id="propReadout">
+            <b>Proposition 1 (Dimension-Free):</b> Δ = 1 − cos(α/2) depends only on cross-modal angle α, NOT latent dim d = 768. Time-weighted decoder expansion closes the chord rFID gap from <b>13.4 → 0.3</b>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE QUALITATIVE & POSTER EXHIBITION -->
+    <section id="visuals" class="sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">02 · Clinical Visuals &amp; NeurIPS 2026 Poster</div>
+          <h2>Inspect MRI/CT Synthesis, 3D Tumor Segmentation &amp; Poster at 2.5×</h2>
+          <p class="sec-desc">
+            Hover over any panel below to inspect fine anatomical boundaries, error heatmaps, tumor sub-regions (WT / TC / ET), or our NeurIPS 2026 conference poster at 2.5× magnification.
+          </p>
+        </div>
+      </div>
+
+      <div class="stage-shell">
+        <div class="stage-bar">
+          <div class="vis-tabs" id="visTabs"></div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-ind" id="loupeToggle" type="button">🔍 2.5× Loupe: ON</button>
+            <button class="btn" id="openLightbox" type="button">⤢ Fullscreen</button>
+          </div>
+        </div>
+        <div class="stage-meta" id="visMeta"></div>
+        <div class="stage-canvas">
+          <div class="vis-frame">
+            <img id="visImg" src="assets/figures/fig6_qual_synth.webp" alt="SphereFlow visual">
+            <div class="loupe-lens" id="loupeLens"></div>
+          </div>
+          <div class="loupe-hint">Hover image to inspect 2.5× anatomical detail</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- METHOD ARCHITECTURE -->
+    <section id="method" class="sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">03 · Methodology</div>
+          <h2>Two-Stage Hyperspherical Representation &amp; Flow Transport</h2>
+          <p class="sec-desc">
+            Instead of learning separate appearance-level mappings across disjoint pixel/VAE manifolds, SphereFlow aligns all modalities onto a frozen DINOv2 hypersphere and transports directly along near-surface chords.
+          </p>
+        </div>
+      </div>
+
+      <div class="method-grid">
+        <div class="fig-card full">
+          <img src="assets/figures/fig3_pipeline.webp" alt="SphereFlow Pipeline Overview">
+          <p class="fig-cap">
+            <strong>Figure 3 · Overview of SphereFlow.</strong>
+            <em>(I) Tokenizer Training:</em> frozen DINOv2-B/14 maps all modalities onto S<sup>d−1</sup>; modality-specific ViT-G/14 RAE decoders train with on-manifold L<sub>rec</sub> plus time-weighted manifold expansion L<sub>expand</sub> along z<sub>τ</sub> = τ z<sub>t</sub> + (1−τ) z<sub>s</sub>, followed by shared-encoder alignment.
+            <em>(II) Generator Training:</em> a DiTDH-XL learns the cross-modal velocity v<sub>θ</sub>(z<sub>τ</sub>, τ, c) ↦ z<sub>t</sub> − z<sub>s</sub> starting from the observed latent z<sub>s</sub> rather than Gaussian noise.
+            <em>(III) Geometric Conflict Resolution:</em> eliminates the Θ(√d) radial void and keeps the chord inside the expanded decoder shell.
+          </p>
+        </div>
+        <div class="fig-card">
+          <img src="assets/figures/fig1_teaser.webp" alt="Two views of cross-modal imputation">
+          <p class="fig-cap">
+            <strong>Figure 1 · Disjoint Manifolds vs. Shared Hypersphere.</strong>
+            Conventional pixel/VAE methods force long unstructured jumps between modality-specific manifolds; DINOv2 organizes latents by shared anatomy so paired modalities sit nearby on S<sup>d−1</sup>.
+          </p>
+        </div>
+        <div class="fig-card">
+          <img src="assets/figures/fig5_steps.webp" alt="Sampling steps N vs PSNR">
+          <p class="fig-cap">
+            <strong>Figure 5 · Sampling Efficiency (N Steps vs. PSNR on T1→T1c).</strong>
+            Standard Gaussian Flow Matching collapses to <strong>17 dB</strong> at N=1, whereas SphereFlow reaches <strong>34.4 dB in 1 step</strong> and peaks at <strong>35.7 dB in just 2 Euler steps</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENCHMARKS -->
+    <section id="benchmarks" class="sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">04 · Quantitative Evaluation (NeurIPS 2026 Camera-Ready)</div>
+          <h2>State-of-the-Art Across BraTS 2023, SynthRAD2023 &amp; 3D Segmentation</h2>
+          <p class="sec-desc">
+            Evaluated against 7 strong baselines (MMSyn, MMGAN, MMT, ModImp, M2DN, Zhang, CodeBrain) on identical official splits.
+          </p>
+        </div>
+      </div>
+
+      <div class="fig-card full" style="margin-bottom:24px;">
+        <img src="assets/figures/fig4_tradeoff.webp" alt="Main results tradeoff across 5 suites">
+        <p class="fig-cap">
+          <strong>Figure 4 · Main-Results Overview.</strong> Top: PSNR / Dice (↑); bottom: rFID / HD95 (↓) across BraTS 1-to-1, BraTS N-to-N, SynthRAD CT→MRI, MRI→CT, and downstream 3D U-Net brain tumor segmentation.
+        </p>
+      </div>
+
+      <div class="bench-tabs" id="benchTabs">
+        <button class="b-tab active" data-panel="b-n2n">BraTS N-to-N &amp; 3D Segmentation (14 Combos)</button>
+        <button class="b-tab" data-panel="b-121">BraTS 1-to-1 (12 Directions Avg)</button>
+        <button class="b-tab" data-panel="b-ctmri">SynthRAD2023 CT ↔ MRI</button>
+        <button class="b-tab" data-panel="b-abl">Encoder &amp; Stage-Wise RAE Ablation</button>
+      </div>
+
+      <div class="bench-panel active" id="b-n2n">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Method</th><th>N-to-N PSNR ↑</th><th>SSIM ↑</th><th>rFID ↓</th><th>IS ↑</th><th>Seg Dice ↑</th><th>HD95 ↓</th><th>IoU ↑</th><th>Sens ↑</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Zero-fill</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.3185</td><td>169.40</td><td>0.2693</td><td>0.3260</td></tr>
+              <tr><td>MMSyn</td><td>31.81</td><td>0.9213</td><td>37.12</td><td>2.64</td><td>0.5546</td><td>57.73</td><td>0.4641</td><td>0.5553</td></tr>
+              <tr><td>MMGAN</td><td>33.81</td><td>0.9339</td><td>93.12</td><td>2.51</td><td>0.5657</td><td>55.39</td><td>0.4877</td><td>0.5524</td></tr>
+              <tr><td>MMT</td><td>32.40</td><td>0.9125</td><td>135.77</td><td>2.48</td><td>0.5450</td><td><u>46.27</u></td><td>0.4633</td><td>0.5374</td></tr>
+              <tr><td>ModImp</td><td>32.23</td><td>0.9226</td><td>123.87</td><td>2.42</td><td>0.5627</td><td>59.44</td><td>0.4832</td><td>0.5574</td></tr>
+              <tr><td>M2DN</td><td>31.68</td><td>0.8936</td><td>104.17</td><td>2.18</td><td>0.5393</td><td>53.32</td><td>0.4507</td><td>0.5028</td></tr>
+              <tr><td>Zhang</td><td><u>35.13</u></td><td><u>0.9504</u></td><td><u>19.98</u></td><td><u>2.76</u></td><td>0.5080</td><td>53.06</td><td>0.4216</td><td>0.4872</td></tr>
+              <tr><td>CodeBrain</td><td>33.88</td><td>0.9446</td><td>32.45</td><td>2.63</td><td><u>0.5930</u></td><td>56.37</td><td><u>0.5174</u></td><td><u>0.5759</u></td></tr>
+              <tr class="ours"><td>SphereFlow (Ours)</td><td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:96%"></div></div><strong>35.88</strong></div></td><td><strong>0.9530</strong></td><td><strong>19.68</strong></td><td><strong>2.80</strong></td><td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:87%"></div></div><strong>0.7473</strong></div></td><td><strong>19.02</strong></td><td><strong>0.6511</strong></td><td><strong>0.7418</strong></td></tr>
+              <tr class="oracle"><td>Full-Modality Oracle</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0.8554</td><td>11.41</td><td>0.7829</td><td>0.8583</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bench-panel" id="b-121">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Method</th><th>BraTS 1-to-1 Avg PSNR ↑</th><th>SSIM ↑</th><th>rFID ↓</th><th>IS ↑</th><th>Hard Pair T₂→T₁c PSNR ↑</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>MMSyn</td><td>30.08</td><td>0.9074</td><td>48.58</td><td>2.59</td><td>26.06</td></tr>
+              <tr><td>MMGAN</td><td>31.91</td><td>0.9198</td><td>128.30</td><td>2.56</td><td>26.51</td></tr>
+              <tr><td>MMT</td><td>31.48</td><td>0.9047</td><td>146.42</td><td>2.55</td><td>28.57</td></tr>
+              <tr><td>ModImp</td><td>30.64</td><td>0.9089</td><td>156.21</td><td>2.29</td><td>26.01</td></tr>
+              <tr><td>M2DN</td><td>30.53</td><td>0.8824</td><td>111.57</td><td>2.11</td><td>26.80</td></tr>
+              <tr><td>CodeBrain</td><td>32.34</td><td>0.9334</td><td>43.41</td><td>2.60</td><td>27.50</td></tr>
+              <tr><td>Zhang</td><td><u>33.72</u></td><td><u>0.9406</u></td><td><u>29.99</u></td><td><u>2.76</u></td><td><u>30.81</u></td></tr>
+              <tr class="ours"><td>SphereFlow (Ours)</td><td><div class="bar-cell"><div class="bar-bg"><div class="bar-fill" style="width:95%"></div></div><strong>34.83</strong></div></td><td><strong>0.9466</strong></td><td><strong>19.93</strong></td><td><strong>2.81</strong></td><td><strong>32.05 (+1.24 dB)</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bench-panel" id="b-ctmri">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Method</th><th>CT→MRI PSNR ↑</th><th>CT→MRI SSIM ↑</th><th>CT→MRI rFID ↓</th><th>MRI→CT PSNR ↑</th><th>MRI→CT SSIM ↑</th><th>MRI→CT rFID ↓</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>MMSyn</td><td>21.42</td><td>0.7666</td><td>107.89</td><td>22.56</td><td>0.8112</td><td>98.76</td></tr>
+              <tr><td>MMGAN</td><td>22.58</td><td>0.7543</td><td>182.83</td><td>25.69</td><td>0.7983</td><td>131.40</td></tr>
+              <tr><td>ModImp</td><td>16.40</td><td>0.6535</td><td>217.59</td><td>25.30</td><td>0.7553</td><td>140.33</td></tr>
+              <tr><td>MMT</td><td>23.68</td><td>0.7488</td><td>213.48</td><td>25.40</td><td>0.8105</td><td>145.04</td></tr>
+              <tr><td>M2DN</td><td>21.44</td><td>0.7497</td><td>117.02</td><td>23.79</td><td>0.8017</td><td>99.15</td></tr>
+              <tr><td>CodeBrain</td><td>22.94</td><td>0.8083</td><td>54.82</td><td>25.26</td><td>0.8569</td><td>61.31</td></tr>
+              <tr><td>Zhang</td><td><strong>25.51</strong></td><td><strong>0.8635</strong></td><td><u>30.91</u></td><td><u>27.52</u></td><td><u>0.8944</u></td><td><u>38.61</u></td></tr>
+              <tr class="ours"><td>SphereFlow (Ours)</td><td><u>24.70</u></td><td><u>0.8452</u></td><td><strong>13.65 (−56%)</strong></td><td><strong>27.82</strong></td><td><strong>0.9084</strong></td><td><strong>13.99 (−64%)</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bench-panel" id="b-abl">
+        <div class="table-wrap" style="margin-bottom:18px;">
+          <table>
+            <thead>
+              <tr><th>Stage-1 RAE Cascade (T₁ / T₁c)</th><th>On-Manifold PSNR ↑</th><th>On-Manifold SSIM ↑</th><th>On-Manifold rFID ↓</th><th>Chord (τ=0.5) PSNR ↑</th><th>Chord rFID ↓</th><th>Gap ΔrFID ↓</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Step 1: Single-modality warm-up</td><td>33.14</td><td>0.8732</td><td>28.29</td><td>32.04</td><td>41.66</td><td>13.37</td></tr>
+              <tr><td>+ Step 2: Manifold expansion (L<sub>expand</sub>)</td><td>33.83</td><td>0.8795</td><td>30.92</td><td>33.29</td><td>35.06</td><td>4.14</td></tr>
+              <tr class="ours"><td>+ Step 3: Shared-encoder alignment (Full)</td><td><strong>44.06</strong></td><td><strong>0.9545</strong></td><td><strong>16.55</strong></td><td><strong>41.40</strong></td><td><strong>16.28</strong></td><td><strong>0.27</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Frozen Encoder (Stage-1 T₁c)</th><th>PSNR ↑</th><th>SSIM ↑</th><th>rFID ↓</th><th>IS ↑</th><th>iFID ↓</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>MedSAM</td><td>29.17</td><td>0.8642</td><td>140.82</td><td>1.96</td><td>48.58</td></tr>
+              <tr><td>MedMAE</td><td><strong>31.23</strong></td><td><strong>0.8907</strong></td><td>43.17</td><td>2.84</td><td>144.45</td></tr>
+              <tr class="ours"><td>DINOv2 (Ours)</td><td>30.57</td><td>0.8824</td><td><strong>35.29</strong></td><td><strong>2.91</strong></td><td><strong>40.64</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICKSTART & BIBTEX -->
+    <section id="quickstart" class="sec">
+      <div class="sec-head">
+        <div>
+          <div class="sec-num">05 · Reproducibility &amp; Citation</div>
+          <h2>Quickstart &amp; BibTeX</h2>
+        </div>
+      </div>
+
+      <div class="method-grid">
+        <div class="code-box">
+          <div class="code-lbl"><span>Download Pretrained Weights &amp; Evaluate</span><button class="copy-btn" data-copy="qsCode">Copy</button></div>
+          <pre class="code" id="qsCode">git clone https://github.com/WTHH031230/SphereFlow.git
+cd SphereFlow
+conda env create -f environment.yml && conda activate sphereflow
+
+# Download preprocessed data & pretrained checkpoints
+hf download WTHH031230/SphereFlow --include "data/*" --local-dir .
+hf download WTHH031230/SphereFlow --include "checkpoints/*" --local-dir .
+
+# Evaluate on BraTS 2023 & SynthRAD2023
+bash scripts/eval/brats.sh
+bash scripts/eval/mri_ct.sh</pre>
+        </div>
+        <div class="code-box">
+          <div class="code-lbl"><span>NeurIPS 2026 BibTeX</span><button class="copy-btn" data-copy="bibCode">Copy BibTeX</button></div>
+          <pre class="code" id="bibCode">@inproceedings{wang2026sphereflow,
+  title     = {SphereFlow: Missing Modality Imputation via Geometric Transport on Hypersphere},
+  author    = {Wang, Huihan and Wang, Juncheng and Feng, Yuxiang and Hou, Wenlong and Yu, Guoqi and Xu, Chao and Liu, Yang and Sun, Baigui and Wang, Shujun},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026},
+  eprint    = {2611.04414},
+  archivePrefix = {arXiv}
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="container">
+      SphereFlow (NeurIPS 2026) · <a href="https://arxiv.org/abs/2611.04414">arXiv:2611.04414</a> · <a href="https://github.com/WTHH031230/SphereFlow">GitHub</a> · <a href="https://huggingface.co/WTHH031230/SphereFlow">Hugging Face</a> · Poster generated with <a href="https://github.com/WTHH031230/VASP">VASP</a> (Antigravity · Gemini 4 Neon xhigh)
+    </div>
+  </footer>
+
+  <div class="modal" id="lightboxModal">
+    <button class="modal-close" id="closeLightbox" aria-label="Close">×</button>
+    <img id="lightboxImg" src="" alt="Fullscreen preview">
+  </div>
+
+  <script>
+    // 1. Film chapter controls & sound toggle
+    const promoVideo = document.getElementById("promoVideo");
+    const videoMuteBtn = document.getElementById("videoMuteBtn");
+    const chapBtns = Array.from(document.querySelectorAll(".chap-btn"));
+    videoMuteBtn.addEventListener("click", () => {
+      promoVideo.muted = !promoVideo.muted;
+      if (!promoVideo.muted && promoVideo.paused) promoVideo.play().catch(() => {});
+      videoMuteBtn.textContent = promoVideo.muted ? "🔇 Sound: OFF" : "🔊 Sound: ON";
+    });
+    chapBtns.forEach(btn => btn.addEventListener("click", () => {
+      promoVideo.currentTime = parseFloat(btn.dataset.seek || "0");
+      promoVideo.play().catch(() => {});
+    }));
+    promoVideo.addEventListener("timeupdate", () => {
+      const cur = promoVideo.currentTime;
+      let ai = 0;
+      chapBtns.forEach((b, i) => { if (cur >= parseFloat(b.dataset.seek || "0") - 0.15) ai = i; });
+      chapBtns.forEach((b, i) => b.classList.toggle("active", i === ai));
+    });
+
+    // 2. Interactive Hypersphere Lab (HTML5 Canvas)
+    const canvas = document.getElementById("sphereCanvas");
+    const ctx = canvas.getContext("2d");
+    let sfMode = true;
+    const alphaSlider = document.getElementById("alphaSlider");
+    const tauSlider = document.getElementById("tauSlider");
+    const expandToggle = document.getElementById("expandToggle");
+    const modeSF = document.getElementById("modeSF");
+    const modeFM = document.getElementById("modeFM");
+
+    function drawLab() {
+      const W = canvas.width, H = canvas.height;
+      const cx = W * 0.5, cy = H * 0.54;
+      const R = 152, R_OUT = 224;
+      const alphaDeg = parseFloat(alphaSlider.value);
+      const alpha = alphaDeg * Math.PI / 180;
+      const tau = parseFloat(tauSlider.value) / 100;
+      const showExpand = expandToggle.checked;
+
+      document.getElementById("alphaVal").textContent = `${alphaDeg}°`;
+      document.getElementById("tauVal").textContent = tau.toFixed(2);
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#fbfcff";
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle blueprint grid
+      ctx.strokeStyle = "rgba(67,56,202,0.06)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      // Outer Gaussian Noise Shell
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R_OUT, 0, Math.PI * 2);
+      ctx.fillStyle = sfMode ? "rgba(226,232,240,0.16)" : "rgba(254,226,226,0.28)";
+      ctx.fill();
+      ctx.setLineDash([7, 6]);
+      ctx.strokeStyle = sfMode ? "rgba(148,163,184,0.45)" : "rgba(220,38,38,0.65)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = sfMode ? "#94a3b8" : "#dc2626";
+      ctx.font = "700 12px SF Mono, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("GAUSSIAN NOISE SHELL · ||ε|| ≈ √d ≈ 27.7 (d=768)", cx, 26);
+
+      // Inner DINOv2 Hypersphere S^{d-1}
+      const grad = ctx.createRadialGradient(cx - 38, cy - 42, 16, cx, cy, R);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.72, "#eef2ff");
+      grad.addColorStop(1, "#c7d2fe");
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = "#4338ca";
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+
+      // Equator ellipse
+      ctx.save();
+      ctx.setLineDash([4, 5]);
+      ctx.strokeStyle = "rgba(99,102,241,0.42)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, R, R * 0.27, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Manifold-Expanded Decoder Shell
+      const deltaSF = 1 - Math.cos(alpha / 2);
+      if (showExpand && sfMode) {
+        const rInner = R * Math.max(0.25, Math.cos(alpha / 2) - 0.03);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.arc(cx, cy, rInner, 0, Math.PI * 2, true);
+        ctx.fillStyle = "rgba(147,51,234,0.16)";
+        ctx.fill("evenodd");
+        ctx.beginPath();
+        ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = "#9333ea";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Compute endpoints z_s and z_t on unit sphere
+      const midAng = -Math.PI / 2;
+      const angS = midAng + alpha / 2;
+      const angT = midAng - alpha / 2;
+      const sx = cx + R * Math.cos(angS), sy = cy + R * Math.sin(angS);
+      const tx = cx + R * Math.cos(angT), ty = cy + R * Math.sin(angT);
+
+      if (sfMode) {
+        // Chord line z_s -> z_t
+        ctx.beginPath();
+        ctx.moveTo(sx, sy); ctx.lineTo(tx, ty);
+        ctx.strokeStyle = "#4338ca"; ctx.lineWidth = 4; ctx.stroke();
+
+        // Current point z_tau
+        const px = (1 - tau) * sx + tau * tx;
+        const py = (1 - tau) * sy + tau * ty;
+        const normNow = Math.hypot(px - cx, py - cy) / R;
+
+        // Deviation line at midpoint
+        const mx = (sx + tx) / 2, my = (sy + ty) / 2;
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = "#9333ea"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(cx, cy - R); ctx.stroke();
+        ctx.restore();
+
+        // Endpoints & moving dot
+        drawPoint(sx, sy, "#d97706", "zₛ (Observed)");
+        drawPoint(tx, ty, "#9333ea", "zₜ (Target)");
+        ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2);
+        ctx.fillStyle = "#10b981"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
+
+        document.getElementById("roNorm").textContent = normNow.toFixed(3);
+        document.getElementById("roNorm").style.color = "#4338ca";
+        document.getElementById("roDelta").textContent = deltaSF.toFixed(3);
+        document.getElementById("roDelta").style.color = "#9333ea";
+        document.getElementById("propReadout").innerHTML =
+          `<b>SphereFlow (Proposition 1):</b> Max chord dip Δ = 1 − cos(${alphaDeg}°/2) = <b>${deltaSF.toFixed(3)}</b> (dimension-free!). ${showExpand ? "The purple expanded decoder shell fully covers the chord." : "Enable L_expand to cover the chord interior."}`;
+      } else {
+        // Gaussian noise point eps on outer shell (top-right) -> z_t
+        const ex = cx + R_OUT * Math.cos(-0.65), ey = cy + R_OUT * Math.sin(-0.65);
+        ctx.save();
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(tx, ty);
+        ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 3.5; ctx.stroke();
+        ctx.restore();
+
+        const px = (1 - tau) * ex + tau * tx;
+        const py = (1 - tau) * ey + tau * ty;
+        // True 768-D norm interpolation approx: (1-tau)*sqrt(768) + tau*1
+        const trueNorm = Math.sqrt(((1 - tau) * Math.sqrt(768)) ** 2 + (tau) ** 2);
+
+        drawPoint(ex, ey, "#dc2626", "ε ~ N(0,I)");
+        drawPoint(tx, ty, "#9333ea", "zₜ (Target)");
+        ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2);
+        ctx.fillStyle = "#ef4444"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
+
+        document.getElementById("roNorm").textContent = trueNorm.toFixed(2);
+        document.getElementById("roNorm").style.color = "#dc2626";
+        document.getElementById("roDelta").textContent = "≈ 26.7 (Θ(√d))";
+        document.getElementById("roDelta").style.color = "#dc2626";
+        document.getElementById("propReadout").innerHTML =
+          `<b>Conflict I (Gaussian FM):</b> Noise starts at ‖ε‖ ≈ √768 ≈ <b>27.7</b>, forcing massive off-manifold radial collapse — collapsing to <b>17 dB</b> at 1-step Euler.`;
+      }
+
+      ctx.fillStyle = "#312e81";
+      ctx.font = "800 13px SF Mono, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("FROZEN DINOv2 UNIT HYPERSPHERE Sᵈ⁻¹ (||z|| = 1)", cx, cy + R + 28);
+    }
+
+    function drawPoint(x, y, col, lbl) {
+      ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = col; ctx.font = "800 12.5px SF Mono, monospace";
+      ctx.textAlign = x > 340 ? "left" : "right";
+      ctx.fillText(lbl, x + (x > 340 ? 14 : -14), y + 4);
+    }
+
+    modeSF.addEventListener("click", () => { sfMode = true; modeSF.classList.add("active"); modeFM.classList.remove("active"); drawLab(); });
+    modeFM.addEventListener("click", () => { sfMode = false; modeFM.classList.add("active"); modeSF.classList.remove("active"); drawLab(); });
+    alphaSlider.addEventListener("input", drawLab);
+    tauSlider.addEventListener("input", drawLab);
+    expandToggle.addEventListener("change", drawLab);
+    drawLab();
+
+    // 3. Visual & Poster Stage + 2.5x Optical Loupe
+    const VISUALS = [
+      { id: "synth", tab: "MRI & CT Error Maps", dot: "#4338ca", title: "Figure 6 · BraTS (T₁+T₂+Tf → T₁c) & SynthRAD2023 (MRI → CT) with Pixel Error Heatmaps", meta: "SphereFlow preserves sharp cortical/skull detail with lowest error across both domains", src: "assets/figures/fig6_qual_synth.webp" },
+      { id: "seg", tab: "3D Tumor Segmentation", dot: "#0f766e", title: "Figure 7 · Downstream 3D U-Net Brain Tumor Segmentation (WT / TC / ET)", meta: "0.7473 Dice (+15.4% over runner-up) · 19.02 mm HD95 (−59%) · ~80% gap closed to Oracle", src: "assets/figures/fig7_qual_seg.webp" },
+      { id: "poster", tab: "NeurIPS 2026 Poster", dot: "#9333ea", title: "SphereFlow Official NeurIPS 2026 Poster (2755 × 1771 px)", meta: "Generated via VASP Agent Skills in Antigravity (Gemini 4 Neon, xhigh)", src: "assets/figures/sphereflow_poster.webp" },
+      { id: "pilot", tab: "Pilot: VAE vs DINOv2", dot: "#d97706", title: "Figure 2 · Cross-Modal Compactness & Norm Regularity (VAE vs. MAE vs. DINOv2)", meta: "DINOv2 uniquely combines lowest ratio (0.406) with sharp hyperspherical norm peak ||z|| = 1", src: "assets/figures/fig2_pilot.webp" }
+    ];
+    let curVis = VISUALS[0], loupeOn = true;
+    const visTabs = document.getElementById("visTabs");
+    const visImg = document.getElementById("visImg");
+    const visMeta = document.getElementById("visMeta");
+    const loupeLens = document.getElementById("loupeLens");
+    const loupeToggle = document.getElementById("loupeToggle");
+
+    function selectVis(v) {
+      curVis = v;
+      visImg.src = v.src; visImg.alt = v.title;
+      visMeta.innerHTML = `<strong>${v.title}</strong><span style="font-family:var(--mono);font-size:12px;color:var(--ind);">${v.meta}</span>`;
+      document.querySelectorAll(".v-tab").forEach(b => b.classList.toggle("active", b.dataset.id === v.id));
+      loupeLens.classList.remove("visible");
+    }
+    VISUALS.forEach(v => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "v-tab"; b.dataset.id = v.id;
+      b.innerHTML = `<span class="v-dot" style="background:${v.dot}"></span>${v.tab}`;
+      b.addEventListener("click", () => selectVis(v));
+      visTabs.appendChild(b);
+    });
+    selectVis(VISUALS[0]);
+
+    const ZOOM = 2.5;
+    function updateLoupe(cx, cy) {
+      if (!loupeOn) return;
+      const r = visImg.getBoundingClientRect();
+      const x = cx - r.left, y = cy - r.top;
+      if (x < 0 || y < 0 || x > r.width || y > r.height) { loupeLens.classList.remove("visible"); return; }
+      const rad = loupeLens.offsetWidth / 2 || 130;
+      loupeLens.style.backgroundImage = `url("${visImg.src}")`;
+      loupeLens.style.backgroundSize = `${r.width * ZOOM}px ${r.height * ZOOM}px`;
+      loupeLens.style.backgroundPosition = `${-(x * ZOOM - rad)}px ${-(y * ZOOM - rad)}px`;
+      loupeLens.style.left = `${x - rad + 10}px`;
+      loupeLens.style.top = `${y - rad + 10}px`;
+      loupeLens.classList.add("visible");
+    }
+    visImg.addEventListener("mousemove", e => updateLoupe(e.clientX, e.clientY));
+    visImg.addEventListener("mouseleave", () => loupeLens.classList.remove("visible"));
+    loupeToggle.addEventListener("click", () => {
+      loupeOn = !loupeOn;
+      loupeToggle.textContent = loupeOn ? "🔍 2.5× Loupe: ON" : "🔍 2.5× Loupe: OFF";
+      if (!loupeOn) loupeLens.classList.remove("visible");
+    });
+
+    // Lightbox
+    const modal = document.getElementById("lightboxModal");
+    const lbImg = document.getElementById("lightboxImg");
+    document.getElementById("openLightbox").addEventListener("click", () => { lbImg.src = curVis.src; modal.classList.add("open"); });
+    document.getElementById("closeLightbox").addEventListener("click", () => modal.classList.remove("open"));
+    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+
+    // Benchmark tabs & Copy buttons
+    document.querySelectorAll(".b-tab").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".b-tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".bench-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.panel).classList.add("active");
+    }));
+    document.querySelectorAll(".copy-btn").forEach(btn => btn.addEventListener("click", async () => {
+      const el = document.getElementById(btn.dataset.copy);
+      if (!el) return;
+      try { await navigator.clipboard.writeText(el.textContent); } catch {}
+      const o = btn.textContent; btn.textContent = "Copied ✓";
+      setTimeout(() => { btn.textContent = o; }, 1400);
+    }));
+  </script>
+</body>
+</html>
