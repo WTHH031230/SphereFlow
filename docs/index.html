@@ -262,10 +262,12 @@
     }
 
     /* Method Cards */
-    .method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .method-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+    .method-grid > * { min-width: 0; }
     .fig-card {
       background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px;
       padding: 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 14px;
+      min-width: 0;
     }
     .fig-card.full { grid-column: 1 / -1; }
     .fig-card img { width: 100%; height: auto; border-radius: 8px; border: 1px solid #e6eaf4; }
@@ -299,11 +301,11 @@
     tr.ours .bar-fill { background: linear-gradient(90deg, var(--ind), var(--orc)); }
 
     /* Code & BibTeX */
-    .code-box { background: #0f172a; color: #e2e8f0; border-radius: 14px; padding: 20px 24px; box-shadow: var(--shadow-md); }
-    .code-lbl { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 12px; font-weight: 800; color: #a5b4fc; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
-    .copy-btn { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 4px 11px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .code-box { background: #0f172a; color: #e2e8f0; border-radius: 14px; padding: 20px 24px; box-shadow: var(--shadow-md); min-width: 0; overflow: hidden; }
+    .code-lbl { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 12px; font-weight: 800; color: #a5b4fc; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; gap: 10px; }
+    .copy-btn { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 4px 11px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
     .copy-btn:hover { background: rgba(255,255,255,0.22); }
-    pre.code { font-family: var(--mono); font-size: 12.8px; line-height: 1.6; overflow-x: auto; white-space: pre; }
+    pre.code { font-family: var(--mono); font-size: 12.5px; line-height: 1.6; overflow-x: auto; white-space: pre-wrap; word-break: break-word; max-width: 100%; }
     footer.site-foot { padding: 34px 0 46px; text-align: center; font-size: 13.5px; color: var(--ink-3); border-top: 1px solid var(--border); }
 
     /* Modal */
